@@ -45,6 +45,26 @@ DEFAULT_SOURCE_FIELDS = [
     "url", "source_url", "official_text_link", "archive_url", "citation",
     "agency_or_court", "title",
 ]
+# Legacy display labels used by existing site data (e.g. ZombieLaws data/cases.json),
+# keyed by lowercase label, mapped onto canonical ontology enum values.
+# Labels that merely differ by spaces/case (e.g. "Struck down") are handled by
+# normalize_status() itself. Ambiguous legacy labels are deliberately not mapped.
+LABEL_TO_ENUM = {
+    "partly struck down": "partly_struck_down",
+    "unenforceable (verified)": "unenforceable_verified",
+    "full": "verified",
+    "partial": "partly_verified",
+    "yes": "still_printed",
+    "yes (sections still printed)": "sections_still_printed",
+    "yes (amended)": "amended",
+}
+
+
+def normalize_status(value: str) -> str:
+    key = value.strip().lower()
+    return LABEL_TO_ENUM.get(key, key.replace(" ", "_"))
+
+
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -179,7 +199,7 @@ def check_enums(rec, onto, errors):
             continue
         allowed = enums.get(enum_name) or []
         v = rec[field]
-        if not isinstance(v, str) or v not in allowed:
+        if not isinstance(v, str) or normalize_status(v) not in allowed:
             errors.append(
                 f"{field}: '{v}' is not an allowed {enum_name} value ({', '.join(map(str, allowed))})"
             )
