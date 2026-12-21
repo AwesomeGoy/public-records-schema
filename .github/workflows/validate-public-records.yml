@@ -1,0 +1,108 @@
+name: Validate Public Records
+
+on:
+  push:
+  pull_request:
+  workflow_call:
+    inputs:
+      records_path:
+        description: "Path to the records JSON in the calling repository"
+        type: string
+        required: false
+        default: "data/records.json"
+      sources_path:
+        description: "Path to the sources JSON in the calling repository (optional; skipped if absent)"
+        type: string
+        required: false
+        default: "data/sources.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out calling repository
+        uses: actions/checkout@v4
+
+      - name: Check out canonical schema and validator
+        if: github.repository != 'AwesomeGoy/public-records-schema'
+        uses: actions/checkout@v4
+        with:
+          repository: AwesomeGoy/public-records-schema
+          ref: main
+          path: .public-records-schema
+
+      - name: Locate schema and validator
+        id: schema
+        run: |
+          if [ -d .public-records-schema ]; then
+            echo "dir=.public-records-schema" >> "$GITHUB_OUTPUT"
+          else
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Run validator test suite
+        if: github.repository == 'AwesomeGoy/public-records-schema'
+        working-directory: ${{ steps.schema.outputs.dir }}
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate records
+        env:
+          SCHEMA_DIR: ${{ steps.schema.outputs.dir }}
+          RECORDS_PATH: ${{ inputs.records_path || 'tests/fixtures/valid_records.json' }}
+          SOURCES_PATH: ${{ inputs.sources_path || 'tests/fixtures/valid_sources.json' }}
+        run: |
+          if [ ! -f "$RECORDS_PATH" ]; then
+            echo "::error::Records file '$RECORDS_PATH' not found."
+            exit 1
+          fi
+          SCHEMA_FILE="$SCHEMA_DIR/schemas/public-records-ontology.yaml"
+          if [ "$GITHUB_REPOSITORY" = "AwesomeGoy/public-records-schema" ] && [ -f schemas/public-records-ontology.yaml ]; then
+            SCHEMA_FILE="schemas/public-records-ontology.yaml"
+          fi
+          python3 "$SCHEMA_DIR/validator/validate.py" validate \
+            -s "$SCHEMA_FILE" \
+            -d "$RECORDS_PATH" \
+            --sources "$SOURCES_PATH" --sources-optional \
+            --out validation-result.json
+
+      - name: Confirm every record has a PASS verdict
+        if: always()
+        env:
+          RECORDS_PATH: ${{ inputs.records_path || 'tests/fixtures/valid_records.json' }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, sys
+          from pathlib import Path
+          p = Path("validation-result.json")
+          if not p.exists():
+              sys.exit("validation-result.json was not produced")
+          results = json.loads(p.read_text(encoding="utf-8"))
+          data = json.loads(Path(os.environ["RECORDS_PATH"]).read_text(encoding="utf-8"))
+          expected = len(data) if isinstance(data, list) else len(next((v for v in data.values() if isinstance(v, list)), [data]))
+          if len(results) != expected:
+              sys.exit(f"Expected {expected} result(s), got {len(results)}. A dropped record must not count as a pass.")
+          rejected = [r for r in results if r.get("verdict") != "PASS"]
+          print(f"{expected - len(rejected)} PASS, {len(rejected)} REJECT")
+          if rejected:
+              print(json.dumps(rejected, indent=2))
+              sys.exit(1)
+          PYEOF
+
+      - name: Upload validation result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-result
+          path: validation-result.json
+          if-no-files-found: ignore

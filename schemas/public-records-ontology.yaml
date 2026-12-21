@@ -1,0 +1,224 @@
+# schemas/public-records-ontology.yaml (v1.0.0)
+# Canonical shared schema for Desert Sunlight Project public-records sites:
+#   - Dangerous Munitions Near Me (AwesomeGoy/dangerousmunitionsnearme.com)
+#   - Buried Risk Reports (AwesomeGoy/buriedriskreports.com)
+#   - ZombieLaws (AwesomeGoy/zombielaws.org)
+#
+# Aligned with the Desert Sunlight Method:
+#   - Every Site, Hazard, and Law record MUST carry at least one primary source_id.
+#   - Confidence labels (verification_status) stay strictly separate from program status labels.
+#   - Blank/null means "no source found" — never zero, never guessed.
+#   - Never invent status labels outside the enums below.
+
+schema_version: "1.0.0"
+umbrella: "Desert Sunlight Project"
+timezone: "America/Phoenix" # UTC-7 calendar dates unless source specifies another zone
+
+rules:
+  require_source_ids_on:
+    - Site
+    - Hazard
+    - Law
+  forbid_unlisted_enum_values: true
+  honest_blanks: "Null or empty string means no primary source was found; never substitute 0, false, or guessed coordinates."
+  separate_confidence_from_status: true
+  date_format: "YYYY-MM-DD"   # real calendar dates only
+  entity_type_field: entity_type  # optional explicit type; otherwise inferred from the record's fields
+
+enums:
+  verification_status:
+    - verified         # Confirmed directly from an official or allowed primary source
+    - partly_verified  # Official identity confirmed, but details/dates/status incomplete or read via reproduction
+    - unverified       # Recorded claim not yet confirmed against a primary source
+
+  coordinate_status:
+    - agency_point        # Published directly by official agency (e.g. EPA FRS, USACE)
+    - simplified_polygon  # Official boundary simplified/rounded (not survey-grade)
+    - geocoded_place      # Derived from city/county/place name, not facility centroid
+    - missing             # No official coordinates published; lat/lon must remain blank
+
+  site_status:
+    - active
+    - closed
+    - remediation_in_progress
+    - remediation_complete
+    - monitoring_only
+    - unknown
+
+  hazard_category:
+    - munitions_uxo
+    - chemical_weapons
+    - ob_od_energetics
+    - fusrap_radiological
+    - fuds_defense
+    - industrial_chemical
+    - contaminated_land
+    - ground_hazard
+    - dam_safety
+    - abandoned_mine
+
+  law_outcome_category:
+    - struck_down
+    - partly_struck_down
+    - enjoined
+    - preempted
+    - superseded
+
+  law_statutory_status:
+    - still_printed
+    - sections_still_printed
+    - amended
+    - removed_from_code
+    - session_law_not_codified
+    - revived_later_overturned
+    - under_review
+    - unconfirmed
+
+  law_enforcement_status:
+    - unenforceable_verified
+    - partly_unenforceable
+    - enjoined
+    - enforceable_as_amended
+    - under_review
+    - unconfirmed
+
+  law_scope_of_ruling:
+    - entire_statute
+    - entire_provision
+    - subsection_or_clause
+    - specific_application_or_words
+    - constitutional_provision
+
+entities:
+  Source:
+    required:
+      - source_id
+      - agency_or_court
+      - title
+      - url
+      - accessed_date
+    optional:
+      - publication_date
+      - citation
+      - archive_url
+      - notes
+
+  Site:
+    applies_to: [dangerousmunitionsnearme.com, buriedriskreports.com]
+    required:
+      - record_id
+      - name
+      - layer
+      - verification_status  # enum: verification_status
+      - site_status          # enum: site_status
+      - coordinate_status    # enum: coordinate_status
+      - last_checked         # YYYY-MM-DD (America/Phoenix)
+      - source_ids           # non-empty array of Source.source_id
+    optional:
+      - place
+      - state_or_province
+      - country
+      - latitude             # null when coordinate_status == missing
+      - longitude            # null when coordinate_status == missing
+      - hazard_ids           # array of Hazard.record_id
+      - notes
+
+  Hazard:
+    applies_to: [dangerousmunitionsnearme.com, buriedriskreports.com]
+    required:
+      - record_id
+      - site_id
+      - hazard_category      # enum: hazard_category
+      - verification_status  # enum: verification_status
+      - last_checked         # YYYY-MM-DD (America/Phoenix)
+      - source_ids           # non-empty array of Source.source_id
+    optional:
+      - contaminants
+      - cleanup_program
+      - notes
+
+  Law:
+    applies_to: [zombielaws.org]
+    required:
+      - record_id            # e.g. ZL-AZ-001
+      - state
+      - law
+      - court
+      - case_name
+      - decision_date        # YYYY-MM-DD
+      - outcome_category     # enum: law_outcome_category
+      - statutory_status     # enum: law_statutory_status
+      - enforcement_status   # enum: law_enforcement_status
+      - verification_status  # enum: verification_status
+      - last_verified        # YYYY-MM-DD (America/Phoenix)
+      - source_ids           # non-empty array of Source.source_id
+    optional:
+      - law_year
+      - summary
+      - judicial_outcome
+      - legal_topic
+      - scope_of_ruling      # enum: law_scope_of_ruling
+      - official_text_link
+      - date_invalidated
+      - date_corrected
+      - exact_invalidated_wording
+      - revision_history
+      - notes
+
+# Record fields checked as ISO dates when present and non-blank.
+date_fields:
+  - accessed_date
+  - publication_date
+  - last_checked
+  - last_verified
+  - decision_date
+  - date_invalidated
+  - date_corrected
+  - source_checked_date
+
+# Field names that may carry a source URL directly on a record (checked for banned sources).
+source_url_fields:
+  - url
+  - source_url
+  - official_text_link
+  - archive_url
+  - citation
+  - agency_or_court
+  - title
+
+# Donovan's standing do-not-cite list. Matched case-insensitively against source URLs
+# (domains and subdomains), source names/titles/citations, and record text fields.
+banned_sources:
+  domains:
+    - snopes.com
+    - politifact.com
+    - nytimes.com
+    - nyt.com
+    - nyti.ms
+    - cnn.com
+    - msnbc.com
+    - ms.now
+    - msnow.com
+    - foxnews.com
+    - foxbusiness.com
+    - livenowfox.com
+    - adl.org
+  names:
+    - Snopes
+    - PolitiFact
+    - NYT
+    - New York Times
+    - CNN
+    - MSNBC
+    - MS NOW
+    - MSNOW
+    - Fox News
+    - Fox Business
+    - LiveNOW from Fox
+    - livenowfox
+    - ADL
+    - Anti-Defamation League
+    - Bill Gates
+    - Bill Clinton
+    - Hillary Clinton
+    - Al Gore

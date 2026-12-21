@@ -1,0 +1,44 @@
+[
+  {
+    "record_id": "SITE-001",
+    "name": "Example Army Ammunition Plant",
+    "layer": "fusrap",
+    "verification_status": "verified",
+    "site_status": "remediation_in_progress",
+    "coordinate_status": "agency_point",
+    "last_checked": "2026-12-15",
+    "source_ids": ["src-usace-fusrap-001"],
+    "latitude": 40.81,
+    "longitude": -91.25
+  },
+  {
+    "record_id": "HAZ-001",
+    "site_id": "SITE-001",
+    "hazard_category": "fusrap_radiological",
+    "verification_status": "partly_verified",
+    "last_checked": "2026-12-15",
+    "source_ids": ["src-usace-fusrap-001", "src-epa-frs-001"]
+  },
+  {
+    "record_id": "ZL-AZ-001",
+    "state": "Arizona",
+    "law": "SB 1070 sections 3, 5(C), 6",
+    "court": "U.S. Supreme Court",
+    "case_name": "Arizona v. United States, 567 U.S. 387",
+    "decision_date": "2012-06-25",
+    "outcome_category": "partly_struck_down",
+    "statutory_status": "sections_still_printed",
+    "enforcement_status": "partly_unenforceable",
+    "verification_status": "verified",
+    "last_verified": "2026-12-15",
+    "source_ids": ["src-scotus-567us387"],
+    "scope_of_ruling": "subsection_or_clause"
+  },
+  {
+    "source_id": "src-epa-frs-001",
+    "agency_or_court": "U.S. Environmental Protection Agency",
+    "title": "Facility Registry Service record",
+    "url": "https://www.epa.gov/frs",
+    "accessed_date": "2026-12-15"
+  }
+]

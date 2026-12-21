@@ -1,0 +1,25 @@
+[
+  {
+    "source_id": "src-epa-frs-001",
+    "agency_or_court": "U.S. Environmental Protection Agency",
+    "title": "Facility Registry Service record",
+    "url": "https://www.epa.gov/frs",
+    "accessed_date": "2026-12-15"
+  },
+  {
+    "source_id": "src-usace-fusrap-001",
+    "agency_or_court": "U.S. Army Corps of Engineers",
+    "title": "FUSRAP program page",
+    "url": "https://www.usace.army.mil/Missions/Environmental/FUSRAP/",
+    "accessed_date": "2026-12-15",
+    "publication_date": "2025-06-30"
+  },
+  {
+    "source_id": "src-scotus-567us387",
+    "agency_or_court": "Supreme Court of the United States",
+    "title": "Arizona v. United States, 567 U.S. 387 (2012)",
+    "url": "https://www.supremecourt.gov/opinions/11pdf/11-182.pdf",
+    "accessed_date": "2026-12-15",
+    "citation": "567 U.S. 387"
+  }
+]
