@@ -15,6 +15,7 @@ This repository is the single source of truth for record structure. Site repos r
 | `schemas/public-records-ontology.yaml` | Canonical ontology: `Source`, `Site`, `Hazard`, `Law`, enums, required fields, provenance rule, banned sources |
 | `schemas/validate-record-prompt.md` | Optional LLM semantic-review prompt (second pass only; never overrules the validator) |
 | `validator/validate.py` | Deterministic Python 3 validator CLI (stdlib + PyYAML) |
+| `validator/verify_quotes.py` | Verbatim quote verifier: checks each claim's quote appears on the cited page of its source document (stdlib; PDFs need `pdftotext`) |
 | `tests/` | Unit tests and fixtures |
 | `.github/workflows/validate-public-records.yml` | CI for this repo, and a reusable workflow (`workflow_call`) for the site repos |
 
@@ -52,6 +53,30 @@ Tests:
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+## Verify quotes against source documents
+
+`validator/validate.py` checks record *structure*. `validator/verify_quotes.py` adds the evidence gate:
+no verbatim citation, no claim. A claim survives only if its `quote` appears word for word on the cited
+`page` of the cited `document`. Matching ignores differences in Unicode form, quote-mark style
+(straight vs curly), dash style, whitespace and letter case. Quotes that run across a page break are
+dropped. Pairwise claims (`quote_a`/`quote_b`) must pass on both sides.
+
+```bash
+python3 validator/verify_quotes.py --claims claims.jsonl --docs docs/ \
+  --survivors survivors.jsonl --dropped dropped.jsonl
+```
+
+- `--docs` is a folder of `.pdf`, `.txt`, `.md`, `.csv`, `.tsv` or `.json` files. PDF text is extracted page by page with `pdftotext` (poppler-utils); in text files, pages are separated by form feeds (`\f`), and a file with none counts as one page.
+- `--claims` is JSONL. A single claim looks like
+  `{"claim": "...", "document": "report.pdf", "page": 3, "quote": "..."}`;
+  a pairwise claim uses `doc_a`, `page_a`, `quote_a`, `doc_b`, `page_b`, `quote_b`.
+  Lines with `"status": "insufficient_evidence"` are skipped.
+- `--survivors` and `--dropped` are optional JSONL outputs; dropped lines carry an `_errors` list explaining why.
+- Exit code `0` means every checked claim survived, `1` means at least one was dropped, and `2` means a usage or load error.
+
+This verifier is adapted from `kit/verify/claim_check.py` in [paidbyaustin/uncle-sam](https://github.com/paidbyaustin/uncle-sam),
+MIT License, Copyright (c) 2026 Uncle Sam contributors. The MIT notice is reproduced in the file header.
 
 ## Wiring a site repo
 
